@@ -1,0 +1,46 @@
+{
+  "name": "@filehost/client",
+  "version": "1.0.0",
+  "description": "Official JavaScript and TypeScript client for the FileHost.net video and file hosting API",
+  "type": "module",
+  "main": "./filehost.mjs",
+  "types": "./filehost.d.ts",
+  "exports": {
+    ".": {
+      "types": "./filehost.d.ts",
+      "default": "./filehost.mjs"
+    }
+  },
+  "files": [
+    "filehost.mjs",
+    "filehost.d.ts",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "sideEffects": false,
+  "keywords": [
+    "filehost",
+    "video hosting",
+    "file hosting",
+    "upload",
+    "api",
+    "client",
+    "hls"
+  ],
+  "homepage": "https://filehost.net/api-docs",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/FileHostNet/filehost-js.git"
+  },
+  "bugs": {
+    "email": "support@filehost.net"
+  },
+  "author": "FileHost.net <support@filehost.net>",
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  }
+}
