@@ -14,10 +14,12 @@
  * License: MIT
  */
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.0.1';
 const DEFAULT_BASE_URL = 'https://filehost.net';
 /** Files above this size go through the resumable (chunked) upload. */
 export const CHUNKED_THRESHOLD = 64 * 1024 * 1024;
+const CHUNK_PARALLEL = 3;
+const CHUNK_PARALLEL_MAX = 8;
 
 export class FileHostError extends Error {
     constructor(message, status = 0, body = null, retryAfter = null) {
@@ -159,19 +161,51 @@ export class FileHost {
             method: 'POST', body: form.toString(), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, envelope: false,
         });
         const chunk = Number(state.chunk_bytes);
-        // Parts may go straight to the upload host (chunk_url), authorized by chunk_token.
-        const partBase = state.chunk_url || this.url(`/api/uploads/chunked/${state.upload_id}/`);
+        // Parts may go straight to the upload host (chunk_url), authorized by chunk_token. One URL for
+        // every part (index in X-Chunk-Index), so a browser asks the CORS preflight once per upload.
+        const partUrl = (state.chunk_url || this.url(`/api/uploads/chunked/${state.upload_id}/`)) + 'chunk';
         const partHeaders = { 'Content-Type': 'application/octet-stream' };
         if (state.chunk_token) partHeaders['X-Upload-Token'] = state.chunk_token;
-        const missing = state.missing || [];
-        let sent = source.size - missing.reduce((sum, i) => sum + Math.min(chunk, source.size - i * chunk), 0);
+        const queue = (state.missing || []).slice();
+        const before = source.size - queue.reduce((sum, i) => sum + Math.min(chunk, source.size - i * chunk), 0);
+        let sent = before;
         if (options.onProgress) options.onProgress(sent, source.size);
-        for (const index of missing) {
-            const part = await source.slice(index * chunk, Math.min((index + 1) * chunk, source.size));
-            await this.send(partBase + index, { method: 'POST', body: part, headers: partHeaders, envelope: false });
-            sent += part.size ?? part.byteLength;
-            if (options.onProgress) options.onProgress(sent, source.size);
-        }
+        // Parts in parallel: 3, more on a fast line (about 3 s of sending queued, at most 8). In a
+        // browser the first part goes alone so its preflight is answered once, not by each part.
+        const started = Date.now();
+        let underway = typeof document === 'undefined';
+        const target = () => {
+            if (!underway) return 1;
+            const rate = (sent - before) / Math.max(0.5, (Date.now() - started) / 1000);
+            return Math.max(CHUNK_PARALLEL, Math.min(CHUNK_PARALLEL_MAX, Math.ceil((rate * 3) / chunk) + 2));
+        };
+        await new Promise((resolve, reject) => {
+            let active = 0;
+            let failed = false;
+            const fill = () => {
+                if (failed) return;
+                while (active < target() && queue.length) {
+                    const index = queue.shift();
+                    active++;
+                    Promise.resolve(source.slice(index * chunk, Math.min((index + 1) * chunk, source.size)))
+                        .then((part) => this.send(partUrl, { method: 'POST', body: part, headers: { ...partHeaders, 'X-Chunk-Index': String(index) }, envelope: false })
+                            .then(() => {
+                                sent += part.size ?? part.byteLength;
+                                if (options.onProgress) options.onProgress(sent, source.size);
+                            }))
+                        .then(() => {
+                            active--;
+                            underway = true;
+                            fill();
+                        }, (err) => {
+                            failed = true;
+                            reject(err);
+                        });
+                }
+                if (!active && !queue.length) resolve();
+            };
+            fill();
+        });
         const done = await this.send(this.url(`/api/uploads/chunked/${state.upload_id}/complete`), { method: 'POST', envelope: false });
         return { file_code: done.code, ...done };
     }
