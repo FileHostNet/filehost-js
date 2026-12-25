@@ -1,6 +1,6 @@
 {
   "name": "@filehost/client",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Official JavaScript and TypeScript client for the FileHost.net video and file hosting API",
   "type": "module",
   "main": "./filehost.mjs",

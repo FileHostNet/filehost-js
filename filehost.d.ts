@@ -16,7 +16,7 @@ export class FileHostError extends Error {
 }
 
 export interface ClientOptions {
-    /** Default https://filehost.net (or FILEHOST_BASE_URL). */
+    /** Default https://api.filehost.net (or FILEHOST_BASE_URL). */
     baseUrl?: string;
     /** Milliseconds per request, default 60000. */
     timeout?: number;
@@ -89,7 +89,6 @@ export class FileHost {
 
     accountInfo(): Promise<Record<string, any>>;
     accountStats(options?: { last?: number; fromDate?: string; toDate?: string }): Promise<any>;
-    dmcaList(options?: { page?: number; perPage?: number }): Promise<any>;
 
     uploadServer(): Promise<string>;
     uploadToken(options?: { folderId?: string; ttl?: number }): Promise<{ token: string; expires_at: string; max_bytes: number; upload_url: string; fld_id: string }>;
@@ -128,7 +127,7 @@ export class FileHost {
 /** Check the X-FileHost-Signature header of a webhook and return the decoded event. */
 export function verifyWebhook(body: string | ArrayBuffer | Uint8Array, signatureHeader: string, secret: string, tolerance?: number): Promise<{
     id: string;
-    event: 'video.uploaded' | 'video.ready' | 'video.failed' | 'video.deleted' | 'remote_upload.completed' | 'remote_upload.failed' | 'dmca.received' | 'dmca.updated' | 'payout.updated' | string;
+    event: 'video.uploaded' | 'video.ready' | 'video.failed' | 'video.deleted' | 'remote_upload.completed' | 'remote_upload.failed' | 'payout.updated' | string;
     created_at: string;
     data: Record<string, any>;
 }>;
