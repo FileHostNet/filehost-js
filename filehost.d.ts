@@ -28,14 +28,16 @@ export interface ClientOptions {
 export interface FileInfo {
     file_code: string;
     filecode: string;
+    /** "file": not a video, stored as it is (no player, thumbnails or length). */
+    type: 'video' | 'file';
     title: string;
-    /** Watch page. */
+    /** Watch page, or the download page of a file that is not a video. */
     download_url: string;
     protected_dl: string;
     /** Embed player. */
     protected_embed: string;
     thumbnail: string;
-    thumbnails: { single: string; grid2: string; grid3: string; grid4: string };
+    thumbnails: { single?: string; grid2?: string; grid3?: string; grid4?: string };
     /** "1" once processing finished. */
     canplay: string;
     /** Duration in seconds. */
@@ -91,7 +93,7 @@ export class FileHost {
     accountStats(options?: { last?: number; fromDate?: string; toDate?: string }): Promise<any>;
 
     uploadServer(): Promise<string>;
-    uploadToken(options?: { folderId?: string; ttl?: number }): Promise<{ token: string; expires_at: string; max_bytes: number; upload_url: string; fld_id: string }>;
+    uploadToken(options?: { folderId?: string; ttl?: number; /** Take every kind of file (default: videos only). */ anyFile?: boolean }): Promise<{ token: string; expires_at: string; max_bytes: number; upload_url: string; fld_id: string }>;
     upload(file: string | Blob, options?: UploadOptions): Promise<FileInfo | ChunkedUploadResult>;
     uploadChunked(file: string | Blob, options?: UploadOptions): Promise<ChunkedUploadResult>;
     clone(fileCode: string, options?: { folderId?: string }): Promise<any>;

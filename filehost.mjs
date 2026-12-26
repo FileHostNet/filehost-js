@@ -14,7 +14,7 @@
  * License: MIT
  */
 
-export const VERSION = '1.0.2';
+export const VERSION = '1.0.3';
 const DEFAULT_BASE_URL = 'https://api.filehost.net';
 /** Files above this size go through the resumable (chunked) upload. */
 export const CHUNKED_THRESHOLD = 64 * 1024 * 1024;
@@ -131,8 +131,8 @@ export class FileHost {
     // -- upload --------------------------------------------------------------------------------
     /** The URL a file is POSTed to (multipart field `file`). */
     uploadServer() { return this.request('/api/upload/server'); }
-    /** A short-lived token for uploads from a browser (upload widget). */
-    uploadToken({ folderId, ttl } = {}) { return this.request('/api/upload/token', { fld_id: folderId, ttl }); }
+    /** A short-lived token for uploads from a browser (upload widget). Videos only, with `anyFile` every kind of file. */
+    uploadToken({ folderId, ttl, anyFile } = {}) { return this.request('/api/upload/token', { fld_id: folderId, ttl, files: anyFile ? 1 : undefined }); }
 
     /**
      * Upload a file: a path (Node, Deno, Bun) or a File/Blob. Returns its file info (with file_code).
