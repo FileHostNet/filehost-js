@@ -11,8 +11,10 @@ import { FileHost, FileHostError } from '@filehost/client';
 
 const fh = new FileHost(process.env.FILEHOST_API_KEY); // keys are in Settings > API
 
-const video = await fh.upload('movie.mp4', { title: 'My movie' }); // a path, or a File/Blob in browsers
+const video = await fh.upload('movie.mp4', { title: 'My movie' }); // a path, or a File/Blob
 console.log(video.file_code, video.download_url);
+await fh.waitUntilReady(video.file_code);
+console.log(fh.embedUrl(video.file_code));
 
 const transfer = await fh.remoteUpload('https://example.com/video.mp4');
 console.log(await fh.remoteStatus(transfer.filecode));
@@ -23,6 +25,22 @@ for await (const file of fh.iterFiles()) {
 ```
 
 Errors throw `FileHostError` with `status` (the HTTP status) and `message`. Rate limits (429) and busy servers (503) are retried after the `Retry-After` time. Files above 64 MB are sent in resumable parts.
+
+Uploads take `onProgress(sent, total)`, `signal` (an `AbortSignal` that cancels the upload) and `queueTimeout` (how long to wait while your encoding queue is full, default 1 hour, 0 = not at all). Files that are not videos: pass `type: 'file'` to `fileList`, `iterFiles`, `search`, `folderList` and `folderCreate`.
+
+## Browsers
+
+Never put your API key into a web page. Make an upload token on your server (`fh.uploadToken()`) and give the page that:
+
+```js
+import { FileHost } from './filehost.mjs';
+
+const { token } = await (await fetch('/your-token-endpoint')).json(); // your server's uploadToken() answer
+const fh = new FileHost(null, { uploadToken: token });
+const video = await fh.upload(document.querySelector('input[type=file]').files[0]);
+```
+
+Such a client can only upload. A token takes videos only, unless it was made with `anyFile: true`.
 
 Webhooks:
 
