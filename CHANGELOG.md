@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.5 (2026-12-29)
+
+- Faster uploads of large files: 6 parts go up at once from the start (was 3), up to 16 on a fast connection (was 8).
+- Slow connections: a part whose last bytes are still on their way is waited for, instead of failing with a timeout and being sent again.
+
 ## 1.0.4 (2026-12-26)
 
 - `embedUrl()` points to the site. With the default address it pointed to the API host, where there is no player.

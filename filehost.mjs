@@ -14,18 +14,19 @@
  * License: MIT
  */
 
-export const VERSION = '1.0.4';
+export const VERSION = '1.0.5';
 const DEFAULT_BASE_URL = 'https://api.filehost.net';
 /** Files above this size go through the resumable (chunked) upload. */
 export const CHUNKED_THRESHOLD = 64 * 1024 * 1024;
-const CHUNK_PARALLEL = 3;
-const CHUNK_PARALLEL_MAX = 8;
+const CHUNK_PARALLEL = 6;
+const CHUNK_PARALLEL_MAX = 16;
 // Longest Retry-After waited for; a longer one is thrown, with retryAfter, for the caller to decide.
 const MAX_RETRY_WAIT = 300;
 // A finished upload is asked for this long while the server works on it or cannot be reached.
 const FINISH_WAIT = 15 * 60000;
-// fetch cannot see an upload moving: a request with a body gets this much time on top, by its size.
-const SLOWEST_BYTES_PER_SECOND = 32 * 1024;
+// fetch cannot see an upload moving: a request with a body gets this much time on top, by its size. Per part,
+// with CHUNK_PARALLEL of them sharing the line.
+const SLOWEST_BYTES_PER_SECOND = 12 * 1024;
 const GATEWAY = [502, 504, 520, 521, 522, 523, 524];
 
 export class FileHostError extends Error {
@@ -261,7 +262,7 @@ export class FileHost {
         const stop = new AbortController();
         const onAbort = () => stop.abort();
         if (signal) signal.addEventListener('abort', onAbort, { once: true });
-        // Parts in parallel: 3, more on a fast line (about 3 s of sending queued, at most 8). In a
+        // Parts in parallel: 6, more on a fast line (about 3 s of sending queued, at most 16). In a
         // browser the first part goes alone so its preflight is answered once, not by each part.
         const started = Date.now();
         let underway = typeof document === 'undefined';
