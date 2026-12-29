@@ -14,7 +14,7 @@
  * License: MIT
  */
 
-export const VERSION = '1.0.5';
+export const VERSION = '1.0.6';
 const DEFAULT_BASE_URL = 'https://api.filehost.net';
 /** Files above this size go through the resumable (chunked) upload. */
 export const CHUNKED_THRESHOLD = 64 * 1024 * 1024;
@@ -94,7 +94,9 @@ export class FileHost {
     url(path, params) {
         // On the API host (api.filehost.net) the paths have no /api prefix.
         const rel = /^https?:\/\/api\./i.test(this.baseUrl) ? path.replace(/^\/api(?=\/)/, '') : path;
-        const url = new URL(/^https?:/.test(path) ? path : this.baseUrl + rel);
+        // Pages (the player, the watch page) are on the site, not on the API host.
+        const base = /^\/[evdf]\//.test(path) ? this.baseUrl.replace(/^(https?:\/\/)api\./i, '$1') : this.baseUrl;
+        const url = new URL(/^https?:/.test(path) ? path : base + rel);
         for (const [k, v] of Object.entries(clean(params))) url.searchParams.set(k, v);
         return url.toString();
     }
@@ -170,6 +172,8 @@ export class FileHost {
     accountInfo() { return this.request('/api/account/info'); }
     /** Daily views and earnings: the last N days (default 7, max 120) or a date range (YYYY-MM-DD). */
     accountStats({ last, fromDate, toDate } = {}) { return this.request('/api/account/stats', { last, from_date: fromDate, to_date: toDate }); }
+
+    dmcaList({ page, perPage } = {}) { return this.request('/api/dmca/list', { page, per_page: perPage }); }
 
     // -- upload --------------------------------------------------------------------------------
     /** The URL a file is POSTed to (multipart field `file`). */
@@ -370,7 +374,7 @@ export class FileHost {
                 download_url: page, protected_dl: page, protected_embed: video.embed_url || '', status: 200,
             };
         }
-        return { ...done, ...row, file_code: code };
+        return { ...done, ...row, file_code: code, status: done.status ?? 'ok' }; // 'ok' for a resumable upload since 1.0.0
     }
 
     /** Copy your own file, or another user's public file when the owner allows copies. */

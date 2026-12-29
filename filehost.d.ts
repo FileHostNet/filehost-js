@@ -41,7 +41,8 @@ export interface FileInfo {
     /** Embed player. */
     protected_embed: string;
     thumbnail: string;
-    thumbnails: { single?: string; grid2?: string; grid3?: string; grid4?: string };
+    /** Empty for a file that is not a video. */
+    thumbnails: { single: string; grid2: string; grid3: string; grid4: string };
     /** "1" once processing finished. */
     canplay: string;
     /** Duration in seconds. */
@@ -62,12 +63,15 @@ export interface FileList {
     [key: string]: any;
 }
 
-/** The file's row, plus the answer of the resumable upload itself. */
-export interface ChunkedUploadResult extends FileInfo {
+/** The answer of the resumable upload itself, plus the file's row (as FileInfo, with this `status`). */
+export interface ChunkedUploadResult {
+    file_code: string;
+    status: 'ok';
     kind: string;
     code: string;
     video?: { public_id: string; title: string; status: string; watch_url: string; embed_url: string; [key: string]: any };
     file?: { id: string; url: string; name: string; [key: string]: any };
+    [key: string]: any;
 }
 
 export interface UploadOptions {
@@ -101,6 +105,7 @@ export class FileHost {
 
     accountInfo(): Promise<Record<string, any>>;
     accountStats(options?: { last?: number; fromDate?: string; toDate?: string }): Promise<any>;
+    dmcaList(options?: { page?: number; perPage?: number }): Promise<any>;
 
     uploadServer(): Promise<string>;
     uploadToken(options?: { folderId?: string; ttl?: number; /** Take every kind of file (default: videos only). */ anyFile?: boolean }): Promise<{ token: string; expires_at: string; max_bytes: number; upload_url: string; fld_id: string }>;

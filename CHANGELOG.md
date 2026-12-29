@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.6 (2026-12-29)
+
+- Code written for 1.0.0 works unchanged again: a resumable upload answers `status` "ok" (1.0.4 and 1.0.5 said 200), addresses of watch and embed pages point to the site, and `dmcaList()` is back.
+- Types: `ChunkedUploadResult` and `thumbnails` as in 1.0.0.
+
 ## 1.0.5 (2026-12-29)
 
 - Faster uploads of large files: 6 parts go up at once from the start (was 3), up to 16 on a fast connection (was 8).
